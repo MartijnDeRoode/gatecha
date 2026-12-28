@@ -308,10 +308,12 @@ Two things to know before picking a threshold:
   keyboard-only and assistive-technology users look like that too. Zero pointer
   movement is already in that tier: no pointer path adds 0.2, and no pointer,
   scroll or touch motion adds 0.5. A form with text fields that recorded
-  pointer or scroll activity but zero keystrokes scores 0.5, so programmatic
-  fill no longer looks like a clean 0. That meets a strict 0.5 cutoff, while
-  staying below the default 0.8 threshold because browser autofill and paste
-  can look the same.
+  pointer or scroll activity but zero keystrokes adds 0.5 and withholds
+  pointer-travel credit, so programmatic fill no longer looks like a clean 0.
+  That penalty alone meets a strict 0.5 cutoff and stays below the default 0.8
+  threshold because browser autofill and paste can look the same. Other
+  penalties, including a missing pointer path and timing, can raise the total
+  further.
 
 The fields ride along with failed verifications as well, which are often the ones
 worth inspecting.

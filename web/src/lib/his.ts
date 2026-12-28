@@ -24,8 +24,7 @@ export interface HISCollector {
   stop(): void
 }
 
-const TYPABLE_SELECTOR =
-  'textarea, input:not([type]), input[type="text"], input[type="email"], input[type="password"], input[type="search"], input[type="tel"], input[type="url"], input[type="number"]'
+const TYPABLE_INPUT_TYPES = new Set(['text', 'email', 'password', 'search', 'tel', 'url', 'number'])
 
 function isQueryable(target: EventTarget): target is Document | Element {
   return 'querySelectorAll' in target
@@ -39,12 +38,34 @@ function widgetForm(root: Document | Element): Element | null {
   return widget.closest('form')
 }
 
+function isTypableField(el: Element): boolean {
+  // :disabled covers a parent fieldset in browsers. closest() covers the same
+  // case in environments that do not inherit fieldset disabled onto :disabled.
+  if (el.matches(':disabled') || el.closest('fieldset[disabled]') !== null) {
+    return false
+  }
+  if (el instanceof HTMLTextAreaElement) {
+    return !el.readOnly
+  }
+  if (el instanceof HTMLInputElement) {
+    // input.type normalizes a missing or empty type attribute to "text".
+    return !el.readOnly && TYPABLE_INPUT_TYPES.has(el.type)
+  }
+  return false
+}
+
 function countTypableFields(target: EventTarget): number {
   if (!isQueryable(target)) {
     return 0
   }
   const scope = widgetForm(target) ?? target
-  return scope.querySelectorAll(TYPABLE_SELECTOR).length
+  let count = 0
+  for (const el of scope.querySelectorAll('input, textarea')) {
+    if (isTypableField(el)) {
+      count++
+    }
+  }
+  return count
 }
 
 function stdevOfIntervals(times: number[]): number {

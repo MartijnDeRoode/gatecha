@@ -63,6 +63,24 @@ describe('startHISCollector', () => {
     document.body.innerHTML = ''
   })
 
+  it('counts an input with an empty type attribute', () => {
+    document.body.innerHTML =
+      '<form><input name="name" type="" /><input type="hidden" name="altcha" /></form>'
+    const c = startHISCollector(document)
+    expect(c.signals().text_fields).toBe(1)
+    c.stop()
+    document.body.innerHTML = ''
+  })
+
+  it('ignores disabled, read-only, and fieldset-disabled fields', () => {
+    document.body.innerHTML =
+      '<form><input name="locked" type="text" disabled /><input name="fixed" type="text" readonly /><textarea name="note" readonly></textarea><fieldset disabled><input name="nested" type="email" /></fieldset><input name="open" type="text" /><input type="hidden" name="altcha" /></form>'
+    const c = startHISCollector(document)
+    expect(c.signals().text_fields).toBe(1)
+    c.stop()
+    document.body.innerHTML = ''
+  })
+
   it('stops collecting after stop()', () => {
     const target = new EventTarget()
     const c = startHISCollector(target)
