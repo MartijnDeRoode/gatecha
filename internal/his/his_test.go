@@ -103,6 +103,94 @@ func TestScore_EmptySampleIsNotEvidenceButSilenceIs(t *testing.T) {
 	}
 }
 
+// Shape reported in #309: a pointer path that reads as hand-driven, scrolling,
+// an unhurried window, and not one keystroke. It scores 0 on its own.
+func typelessSample() Signals {
+	return Signals{DurationMs: 29050, TimeToFirstMs: 1821, PointerEvents: 162, PointerDistance: 6465, Scrolls: 5}
+}
+
+func TestScoreWith_NoOptionsIsScore(t *testing.T) {
+	for _, s := range []Signals{{}, typelessSample(), {DurationMs: 10, TimeToFirstMs: -1}} {
+		if got, want := ScoreWith(s, Options{}), Score(s); got != want {
+			t.Errorf("ScoreWith(%+v, no options) = %v, want Score = %v", s, got, want)
+		}
+	}
+}
+
+func TestScoreWith_ExpectTypingSuspectsATypelessSample(t *testing.T) {
+	s := typelessSample()
+	if got := Score(s); got != 0 {
+		t.Fatalf("precondition: the sample should score 0 on its own, got %v", got)
+	}
+	got := ScoreWith(s, Options{ExpectTyping: true})
+	if got != wNoTyping {
+		t.Errorf("typeless sample = %v, want %v", got, wNoTyping)
+	}
+	if !IsBotSuspected(got) {
+		t.Errorf("typeless sample on a form expecting typing must be suspected at the default threshold, got %v", got)
+	}
+}
+
+func TestScoreWith_ExpectTypingLeavesTypedSamplesAlone(t *testing.T) {
+	opts := Options{ExpectTyping: true}
+
+	// One keystroke is typing: pasting with the keyboard produces two.
+	pasted := typelessSample()
+	pasted.Keydowns = 2
+	if got := ScoreWith(pasted, opts); got != 0 {
+		t.Errorf("sample with keystrokes = %v, want 0", got)
+	}
+
+	// The visitor this weight was sized around: keyboard only, typed the form.
+	keyboardOnly := Signals{DurationMs: 40000, TimeToFirstMs: 900, Keydowns: 180, KeyIntervalStdevMs: 140}
+	got := ScoreWith(keyboardOnly, opts)
+	if got != Score(keyboardOnly) {
+		t.Errorf("keyboard-only typist = %v, want it unchanged at %v", got, Score(keyboardOnly))
+	}
+	if IsBotSuspected(got) {
+		t.Errorf("keyboard-only typist must stay under the default threshold, got %v", got)
+	}
+}
+
+func TestScoreWith_ExpectTypingStacksAndClamps(t *testing.T) {
+	// No motion, no pointer path, no keystroke: 0.70 + 0.80 stops at 1.
+	silent := Signals{DurationMs: 20000, TimeToFirstMs: -1}
+	if got := ScoreWith(silent, Options{ExpectTyping: true}); got != 1 {
+		t.Errorf("silent sample = %v, want 1", got)
+	}
+}
+
+// An empty sample says the collector saw nothing, which is not the same claim
+// as "nothing was typed".
+func TestScoreWith_ExpectTypingKeepsEmptySampleAtNoEvidence(t *testing.T) {
+	if got := ScoreWith(Signals{}, Options{ExpectTyping: true}); got != noEvidenceScore {
+		t.Errorf("empty sample = %v, want the no-evidence tier %v", got, noEvidenceScore)
+	}
+}
+
+// The setting raises a score; suspicion stays the threshold's call. A key that
+// raised its threshold above the weight does not suspect on this ground alone.
+func TestScoreWith_ExpectTypingDoesNotOverrideAHigherThreshold(t *testing.T) {
+	got := ScoreWith(typelessSample(), Options{ExpectTyping: true})
+	if IsBotSuspectedAt(got, 0.9) {
+		t.Errorf("score %v must not be suspected at a 0.9 threshold", got)
+	}
+}
+
+// Two keystrokes give one interval and so no measurable rhythm: the typing
+// credit is not earned and a keyboard-only sample stays at the no-motion tier,
+// with or without the setting, and under the default threshold.
+func TestScoreWith_ExpectTypingLeavesAShortKeyboardOnlySampleAtNoMotion(t *testing.T) {
+	s := Signals{DurationMs: 40000, TimeToFirstMs: 900, Keydowns: 2}
+	got := ScoreWith(s, Options{ExpectTyping: true})
+	if got != Score(s) || got != noEvidenceScore {
+		t.Errorf("short keyboard-only sample = %v, want it unchanged at %v", got, noEvidenceScore)
+	}
+	if IsBotSuspected(got) {
+		t.Errorf("short keyboard-only sample must stay under the default threshold, got %v", got)
+	}
+}
+
 // Shape of the automated submissions seen on production forms (#309): scroll
 // activity, no keystrokes, and a pointer "path" of several hundred pixels made
 // of two events. Before the fix the travel credit brought this to 0, the most
