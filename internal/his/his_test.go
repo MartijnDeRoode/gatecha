@@ -320,11 +320,14 @@ func TestScore_ZeroKeystrokesOnFormIsModerate(t *testing.T) {
 		TextFields:      4,
 	}
 	got := Score(s)
-	if got != 0.3 {
-		t.Errorf("zero keystrokes on a form with pointer travel = %v, want 0.3", got)
+	if got != 0.5 {
+		t.Errorf("zero keystrokes on a form with pointer travel = %v, want 0.5", got)
 	}
 	if IsBotSuspected(got) {
 		t.Errorf("autofill-like silence must not be bot-suspected by default, got %.2f", got)
+	}
+	if !IsBotSuspectedAt(got, 0.5) {
+		t.Errorf("zero keystrokes on a form should meet a 0.5 threshold, got %.2f", got)
 	}
 }
 

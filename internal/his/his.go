@@ -56,7 +56,7 @@ const (
 	wInstantSolve  = 0.20 // window closed almost immediately
 	wInstantFirst  = 0.10 // first interaction landed implausibly fast
 	wPointerJump   = 0.50 // the whole pointer path is a single leap
-	wNoKeystrokes  = 0.30 // form with text fields submitted with no keydowns
+	wNoKeystrokes  = 0.50 // form with text fields submitted with no keydowns
 	mPointerTravel = 0.30 // credit for meaningful pointer travel
 	mKeyJitter     = 0.20 // credit for natural typing jitter
 
@@ -147,8 +147,8 @@ func Score(s Signals) float64 {
 	// A form with text fields and zero keydowns is the programmatic-fill
 	// pattern: the fields were populated without typing. Applied only when
 	// there was motion, so keyboard-only visitors stay on the existing 0.70
-	// no-motion tier. Autofill and paste look the same, so the weight stays
-	// moderate and below the default suspect threshold.
+	// no-motion tier. Autofill and paste look the same, so 0.50 stays below
+	// the default 0.8 suspect threshold while meeting a stricter 0.5 cutoff.
 	noKeystrokesOnForm := s.TextFields > 0 && s.Keydowns == 0 && motion > 0
 	if noKeystrokesOnForm {
 		score += wNoKeystrokes

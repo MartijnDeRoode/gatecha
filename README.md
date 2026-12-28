@@ -218,7 +218,7 @@ To build your own collector, `his_signals` is this object, all numeric:
 | `touches` | Touch events |
 | `keydowns` | Key-down events |
 | `key_interval_stdev_ms` | Standard deviation of inter-keydown intervals |
-| `text_fields` | Typable inputs on the page (text, email, textarea, and similar). `0` for a bare widget |
+| `text_fields` | Typable inputs in the widget's enclosing form (text, email, textarea, and similar). `0` for a bare widget |
 
 Count every pointer move you observe rather than a thinned-out sample. Pointer
 travel only counts as human when it is spread over many small steps: at least 5
@@ -308,9 +308,10 @@ Two things to know before picking a threshold:
   keyboard-only and assistive-technology users look like that too. Zero pointer
   movement is already in that tier: no pointer path adds 0.2, and no pointer,
   scroll or touch motion adds 0.5. A form with text fields that recorded
-  pointer or scroll activity but zero keystrokes scores 0.3, so programmatic
-  fill no longer looks like a clean 0, while staying below the default 0.8
-  threshold because browser autofill and paste can look the same.
+  pointer or scroll activity but zero keystrokes scores 0.5, so programmatic
+  fill no longer looks like a clean 0. That meets a strict 0.5 cutoff, while
+  staying below the default 0.8 threshold because browser autofill and paste
+  can look the same.
 
 The fields ride along with failed verifications as well, which are often the ones
 worth inspecting.
