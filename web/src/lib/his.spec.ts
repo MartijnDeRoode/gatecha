@@ -54,6 +54,15 @@ describe('startHISCollector', () => {
     document.body.innerHTML = ''
   })
 
+  it('ignores typable fields outside the widget form', () => {
+    document.body.innerHTML =
+      '<input type="search" name="q" /><form><input name="email" type="email" /><textarea name="message"></textarea><altcha-widget></altcha-widget></form>'
+    const c = startHISCollector(document)
+    expect(c.signals().text_fields).toBe(2)
+    c.stop()
+    document.body.innerHTML = ''
+  })
+
   it('stops collecting after stop()', () => {
     const target = new EventTarget()
     const c = startHISCollector(target)

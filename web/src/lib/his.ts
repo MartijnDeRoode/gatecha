@@ -31,11 +31,20 @@ function isQueryable(target: EventTarget): target is Document | Element {
   return 'querySelectorAll' in target
 }
 
+function widgetForm(root: Document | Element): Element | null {
+  const widget = root.querySelector('altcha-widget, [name="altcha"]')
+  if (widget === null) {
+    return null
+  }
+  return widget.closest('form')
+}
+
 function countTypableFields(target: EventTarget): number {
   if (!isQueryable(target)) {
     return 0
   }
-  return target.querySelectorAll(TYPABLE_SELECTOR).length
+  const scope = widgetForm(target) ?? target
+  return scope.querySelectorAll(TYPABLE_SELECTOR).length
 }
 
 function stdevOfIntervals(times: number[]): number {
