@@ -14,6 +14,7 @@ export interface HISSignals {
   touches: number
   keydowns: number
   key_interval_stdev_ms: number
+  text_fields: number
 }
 
 export interface HISCollector {
@@ -21,6 +22,20 @@ export interface HISCollector {
   signals(): HISSignals
   /** Detach all listeners. Safe to call multiple times. */
   stop(): void
+}
+
+const TYPABLE_SELECTOR =
+  'textarea, input:not([type]), input[type="text"], input[type="email"], input[type="password"], input[type="search"], input[type="tel"], input[type="url"], input[type="number"]'
+
+function isQueryable(target: EventTarget): target is Document | Element {
+  return 'querySelectorAll' in target
+}
+
+function countTypableFields(target: EventTarget): number {
+  if (!isQueryable(target)) {
+    return 0
+  }
+  return target.querySelectorAll(TYPABLE_SELECTOR).length
 }
 
 function stdevOfIntervals(times: number[]): number {
@@ -101,6 +116,7 @@ export function startHISCollector(target: EventTarget = document): HISCollector 
     touches,
     keydowns,
     key_interval_stdev_ms: Math.round(stdevOfIntervals(keyTimes)),
+    text_fields: countTypableFields(target),
   })
 
   return { signals, stop }

@@ -51,6 +51,7 @@ describe('his-embed', () => {
       'pointer_distance',
       'pointer_events',
       'scrolls',
+      'text_fields',
       'time_to_first_ms',
       'touches',
     ])

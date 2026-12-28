@@ -41,7 +41,17 @@ describe('startHISCollector', () => {
     expect(s.scrolls).toBe(1)
     expect(s.touches).toBe(1)
     expect(s.keydowns).toBe(2)
+    expect(s.text_fields).toBe(0)
     c.stop()
+  })
+
+  it('counts typable fields on the document', () => {
+    document.body.innerHTML =
+      '<form><input name="email" type="email" /><textarea name="message"></textarea><input type="hidden" name="altcha" /><input type="checkbox" name="copy" /></form>'
+    const c = startHISCollector(document)
+    expect(c.signals().text_fields).toBe(2)
+    c.stop()
+    document.body.innerHTML = ''
   })
 
   it('stops collecting after stop()', () => {
