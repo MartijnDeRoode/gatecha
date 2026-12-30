@@ -373,3 +373,64 @@ func TestScore_ZeroKeystrokesWithoutMotionStayOnNoEvidenceTier(t *testing.T) {
 		t.Errorf("no-motion form with zero keystrokes = %v, want 0.7", got)
 	}
 }
+
+// zeroKeystrokeFormSample is a form with text fields submitted with pointer
+// travel spread over many small steps, scrolling, and not one keystroke.
+func zeroKeystrokeFormSample() Signals {
+	s := typelessSample()
+	s.TextFields = 4
+	return s
+}
+
+// Without any setting, text fields and zero keydowns add the automatic 0.50,
+// and the withheld travel credit is what keeps it there.
+func TestScoreWith_TextFieldsZeroKeydownsAddHalfWithoutSetting(t *testing.T) {
+	s := zeroKeystrokeFormSample()
+	got := ScoreWith(s, Options{})
+	if got != wNoKeystrokes {
+		t.Errorf("text fields with zero keydowns and no setting = %v, want %v", got, wNoKeystrokes)
+	}
+	if IsBotSuspected(got) {
+		t.Errorf("the automatic weight must stay under the default threshold, got %v", got)
+	}
+}
+
+// The per-key setting is added after the clamp, on top of the automatic weight,
+// so the 0.80 floor holds and the sample is suspected at the default threshold.
+func TestScoreWith_ExpectTypingStillFloorsTextFieldsZeroKeydowns(t *testing.T) {
+	s := zeroKeystrokeFormSample()
+	got := ScoreWith(s, Options{ExpectTyping: true})
+	if got < wNoTyping {
+		t.Errorf("text fields with zero keydowns and the setting on = %v, want at least %v", got, wNoTyping)
+	}
+	if !IsBotSuspected(got) {
+		t.Errorf("the setting must still suspect the sample at the default threshold, got %v", got)
+	}
+
+	// A typed form is left alone by both.
+	typed := s
+	typed.Keydowns = 12
+	typed.KeyIntervalStdevMs = 35
+	if got := ScoreWith(typed, Options{ExpectTyping: true}); got != 0 {
+		t.Errorf("typed form = %v, want 0", got)
+	}
+}
+
+// A pointer jump keeps its own weight next to the zero-keystroke weight: the
+// two describe different things and stack.
+func TestScore_PointerJumpStillAddsItsWeightOnAZeroKeystrokeForm(t *testing.T) {
+	jump := Signals{
+		DurationMs:      8471,
+		TimeToFirstMs:   104,
+		PointerEvents:   2,
+		PointerDistance: 840,
+		Scrolls:         5,
+	}
+	if got := Score(jump); got != wPointerJump {
+		t.Fatalf("precondition: pointer jump without text fields = %v, want %v", got, wPointerJump)
+	}
+	jump.TextFields = 4
+	if got, want := Score(jump), wPointerJump+wNoKeystrokes; got != want {
+		t.Errorf("pointer jump on a form with text fields and zero keydowns = %v, want %v", got, want)
+	}
+}

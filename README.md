@@ -322,11 +322,13 @@ worth inspecting.
 
 Automation that drives a real browser can move a pointer and scroll convincingly
 and still never press a key: it sets the field values directly. On a contact or
-signup form that is the one thing a genuine visitor does not do. The score cannot
-use it by default, because the server sees counts and not the form, and a bare
-widget beside a single button legitimately reports zero keystrokes.
+signup form that is the one thing a genuine visitor does not do. When the
+collector reports `text_fields` above 0, zero keystrokes already add 0.5 on their
+own, as described above. A bare widget beside a single button legitimately
+reports zero keystrokes, and an older collector sends no `text_fields` at all.
 
-So it is a per-key statement you make: **Form expects typing**, off by default, on
+For those cases, or to weigh a typeless submission more heavily, there is a
+per-key statement you make: **Form expects typing**, off by default, on
 the key's edit page (`his_expect_typing` in the admin API). With it on, a sample
 with `keydowns: 0` scores at least `0.80`, whatever its pointer movement. That is
 the default suspect threshold, so on a key that kept it such a submission is
