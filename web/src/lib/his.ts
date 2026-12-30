@@ -18,8 +18,8 @@ export interface HISSignals {
 }
 
 export interface HISCollector {
-  /** Snapshot the aggregates collected so far. */
-  signals(): HISSignals
+  /** Snapshot the aggregates collected so far. With `scope`, only that element's typable fields are counted. */
+  signals(scope?: Element): HISSignals
   /** Detach all listeners. Safe to call multiple times. */
   stop(): void
 }
@@ -28,14 +28,6 @@ const TYPABLE_INPUT_TYPES = new Set(['text', 'email', 'password', 'search', 'tel
 
 function isQueryable(target: EventTarget): target is Document | Element {
   return 'querySelectorAll' in target
-}
-
-function widgetForm(root: Document | Element): Element | null {
-  const widget = root.querySelector('altcha-widget, [name="altcha"]')
-  if (widget === null) {
-    return null
-  }
-  return widget.closest('form')
 }
 
 function isTypableField(el: Element): boolean {
@@ -54,11 +46,19 @@ function isTypableField(el: Element): boolean {
   return false
 }
 
-function countTypableFields(target: EventTarget): number {
+function countTypableFields(target: EventTarget, explicit?: Element): number {
   if (!isQueryable(target)) {
     return 0
   }
-  const scope = widgetForm(target) ?? target
+  let scope: Document | Element = explicit ?? target
+  const widget = explicit === undefined ? target.querySelector('altcha-widget, [name="altcha"]') : null
+  if (widget !== null) {
+    const form = widget.closest('form')
+    if (form === null) {
+      return 0
+    }
+    scope = form
+  }
   let count = 0
   for (const el of scope.querySelectorAll('input, textarea')) {
     if (isTypableField(el)) {
@@ -137,7 +137,7 @@ export function startHISCollector(target: EventTarget = document): HISCollector 
     target.removeEventListener('keydown', onKey)
   }
 
-  const signals = (): HISSignals => ({
+  const signals = (scope?: Element): HISSignals => ({
     duration_ms: Math.round(performance.now() - start),
     time_to_first_ms: firstAt < 0 ? -1 : Math.round(firstAt),
     pointer_events: pointerEvents,
@@ -146,7 +146,7 @@ export function startHISCollector(target: EventTarget = document): HISCollector 
     touches,
     keydowns,
     key_interval_stdev_ms: Math.round(stdevOfIntervals(keyTimes)),
-    text_fields: countTypableFields(target),
+    text_fields: countTypableFields(target, scope),
   })
 
   return { signals, stop }

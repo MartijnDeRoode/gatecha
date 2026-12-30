@@ -164,6 +164,19 @@ func Score(s Signals) float64 {
 		score -= mKeyJitter
 	}
 
+	// The automatic rule should not reach the default suspect threshold on its
+	// own: voice control and dictation can produce the same sample. It stops at
+	// the no-evidence tier unless the score without this rule was already
+	// higher, in which case that higher score is kept.
+	if noKeystrokesOnForm {
+		without := score - wNoKeystrokes
+		if s.PointerDistance > pointerTravelPx && pointerPathIsSpread(s) {
+			without -= mPointerTravel
+		}
+		limit := math.Max(noEvidenceScore, clamp01(without))
+		score = math.Min(score, limit)
+	}
+
 	return round2(clamp01(score))
 }
 

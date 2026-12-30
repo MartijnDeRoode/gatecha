@@ -417,7 +417,7 @@ func TestScoreWith_ExpectTypingStillFloorsTextFieldsZeroKeydowns(t *testing.T) {
 }
 
 // A pointer jump keeps its own weight next to the zero-keystroke weight: the
-// two describe different things and stack.
+// two describe different things and stack, up to the automatic rule's cap.
 func TestScore_PointerJumpStillAddsItsWeightOnAZeroKeystrokeForm(t *testing.T) {
 	jump := Signals{
 		DurationMs:      8471,
@@ -430,7 +430,57 @@ func TestScore_PointerJumpStillAddsItsWeightOnAZeroKeystrokeForm(t *testing.T) {
 		t.Fatalf("precondition: pointer jump without text fields = %v, want %v", got, wPointerJump)
 	}
 	jump.TextFields = 4
-	if got, want := Score(jump), wPointerJump+wNoKeystrokes; got != want {
-		t.Errorf("pointer jump on a form with text fields and zero keydowns = %v, want %v", got, want)
+	if got := Score(jump); got != noEvidenceScore {
+		t.Errorf("pointer jump on a form with text fields and zero keydowns = %v, want %v", got, noEvidenceScore)
+	}
+
+	// The same distance spread over many events is not a jump and scores lower.
+	spread := jump
+	spread.PointerEvents = 42
+	if got := Score(spread); got != wNoKeystrokes {
+		t.Errorf("spread path on a form with text fields and zero keydowns = %v, want %v", got, wNoKeystrokes)
+	}
+}
+
+func TestScore_ZeroKeystrokeRuleIsCapped(t *testing.T) {
+	tests := []struct {
+		name        string
+		signals     Signals
+		withoutRule float64
+		want        float64
+	}{
+		{
+			name:        "below the cap is unchanged",
+			signals:     Signals{DurationMs: 3500, TimeToFirstMs: 400, PointerEvents: 42, PointerDistance: 640},
+			withoutRule: 0,
+			want:        0.5,
+		},
+		{
+			name:        "above the cap stops at 0.70",
+			signals:     Signals{DurationMs: 8471, TimeToFirstMs: 104, PointerEvents: 2, PointerDistance: 840, Scrolls: 5},
+			withoutRule: 0.5,
+			want:        0.7,
+		},
+		{
+			name:        "score without the rule already above 0.70 is kept",
+			signals:     Signals{DurationMs: 150, TimeToFirstMs: 20, PointerEvents: 2, PointerDistance: 840},
+			withoutRule: 0.8,
+			want:        0.8,
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := Score(tc.signals); got != tc.withoutRule {
+				t.Fatalf("precondition: score without the rule = %v, want %v", got, tc.withoutRule)
+			}
+			s := tc.signals
+			s.TextFields = 4
+			if got := Score(s); got != tc.want {
+				t.Errorf("Score = %v, want %v", got, tc.want)
+			}
+			if got := ScoreWith(s, Options{ExpectTyping: true}); got != 1 {
+				t.Errorf("ScoreWith expect typing = %v, want 1", got)
+			}
+		})
 	}
 }

@@ -251,7 +251,7 @@ Three more places worth a glance:
 
 The histogram shows where scores fall, not why. To see why, the **Export samples
 (CSV)** button under it downloads the stored samples of the last 30 days: one row
-per scored submission, with its score and the eight signals above. It holds no IP,
+per scored submission, with its score and the nine signals above. It holds no IP,
 no coordinates and no field contents. It does hold the time each submission was
 received, to the second, and the numeric ID of the key: someone who knows when a
 given person submitted the form can find their row. Before attaching it to a
@@ -313,7 +313,9 @@ Two things to know before picking a threshold:
   That penalty alone meets a strict 0.5 cutoff and stays below the default 0.8
   threshold because browser autofill and paste can look the same. Other
   penalties, including a missing pointer path and timing, can raise the total
-  further.
+  further. This automatic rule caps the base score at 0.70, unless the score
+  without it was already higher; in that case the higher score is kept. With
+  **Form expects typing** on, that setting still adds its 0.80 on top.
 
 The fields ride along with failed verifications as well, which are often the ones
 worth inspecting.
@@ -326,6 +328,10 @@ signup form that is the one thing a genuine visitor does not do. When the
 collector reports `text_fields` above 0, zero keystrokes already add 0.5 on their
 own, as described above. A bare widget beside a single button legitimately
 reports zero keystrokes, and an older collector sends no `text_fields` at all.
+The collector reports `text_fields: 0` for a bare widget with no enclosing
+`<form>`. Forms assembled without a `<form>` element are not detected either,
+unless the integration passes its container to `gatechaHIS.signals(container)`.
+Turning on **Form expects typing** also covers them.
 
 For those cases, or to weigh a typeless submission more heavily, there is a
 per-key statement you make: **Form expects typing**, off by default, on

@@ -63,6 +63,17 @@ describe('startHISCollector', () => {
     document.body.innerHTML = ''
   })
 
+  it('reports no text fields for a bare widget next to a header search input', () => {
+    for (const widget of ['<altcha-widget></altcha-widget>', '<input type="hidden" name="altcha" />']) {
+      document.body.innerHTML =
+        '<header><input type="search" name="q" /></header>' + widget
+      const c = startHISCollector(document)
+      expect(c.signals().text_fields).toBe(0)
+      c.stop()
+    }
+    document.body.innerHTML = ''
+  })
+
   it('counts an input with an empty type attribute', () => {
     document.body.innerHTML =
       '<form><input name="name" type="" /><input type="hidden" name="altcha" /></form>'
